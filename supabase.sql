@@ -127,6 +127,14 @@ create policy "members read"   on group_members for select using (true);
 create policy "members insert" on group_members for insert with check (true);
 create policy "members delete" on group_members for delete using (true);
 
+-- 테이블 권한: 최근 Supabase는 SQL로 만든 테이블에 자동으로 권한을 주지 않으므로 직접 부여
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on learners to anon, authenticated;
+grant insert on learner_contacts to anon, authenticated;            -- 읽기 권한 없음
+grant select, insert, delete on learner_courses to anon, authenticated;
+grant select, insert, update on match_requests to anon, authenticated;
+grant select, insert, update on study_groups to anon, authenticated;
+grant select, insert, delete on group_members to anon, authenticated;
 grant select on group_overview to anon, authenticated;
 
 -- =========================================================
