@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배움이음 연제 — 내 배움을 등록하면, 같이 배울 사람이 생깁니다</title>
+<meta name="description" content="연제구 학습자가 내 단계와 들은 강좌를 등록하고, 비슷한 학습자를 찾아 매칭하고, 배움 그룹을 만드는 곳">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ===== DESIGN.md (Miro) 토큰 ===== */
+:root{
+  --primary:#1c1c1e; --on-primary:#fff; --charcoal:#2c2c34;
+  --brand-yellow:#ffd02f; --yellow-deep:#fcb900; --yellow-light:#fff4c4; --yellow-dark:#746019;
+  --brand-blue:#4262ff; --blue-pressed:#2a41b6;
+  --coral:#ff9999; --coral-light:#ffc6c6; --coral-dark:#600000;
+  --rose:#ffd8f4; --rose-light:#fde0f0; --teal:#0fbcb0; --teal-light:#c3faf5; --moss-dark:#187574;
+  --orange-light:#ffe6cd; --red:#fbd4d4; --red-dark:#e3c5c5; --success:#00b473;
+  --canvas:#fff; --surface:#f7f8fa; --surface-soft:#fafbfc; --surface-yellow:#fff8e0; --lavender:#f5f3ff;
+  --hairline:#e0e2e8; --hairline-soft:#eef0f3; --hairline-strong:#c7cad5;
+  --ink-deep:#050038; --ink:#1c1c1e; --slate:#555a6a; --steel:#6b6f7e; --stone:#8e91a0; --muted:#a5a8b5;
+  --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-xxl:20px; --r-xxxl:28px; --r-feature:32px; --r-full:9999px;
+  --e1:rgba(5,0,56,.04) 0 1px 2px 0; --e2:rgba(5,0,56,.06) 0 4px 12px 0; --e3:rgba(5,0,56,.08) 0 12px 32px -4px; --e4:rgba(5,0,56,.12) 0 16px 48px -8px;
+  --font:"Roobert PRO","Noto Sans KR","Noto Sans",-apple-system,BlinkMacSystemFont,sans-serif;
+  --base:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:var(--base)}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--canvas);font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all}
+body.big{--base:19px}
+img{max-width:100%;display:block}
+a{color:var(--brand-blue);text-decoration:none}
+h1,h2,h3,h4,h5{font-weight:500;margin:0;color:var(--ink)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+.section{padding:96px 0}
+.section.tight{padding:64px 0}
+.bg-surface{background:var(--surface)}
+.eyebrow{display:inline-block;font-size:.8125rem;font-weight:600;line-height:1.4;padding:4px 10px;border-radius:var(--r-full);background:var(--surface-yellow);color:var(--yellow-dark);margin-bottom:16px}
+.eyebrow.purple{background:var(--lavender);color:var(--brand-blue)}
+.eyebrow.coral{background:var(--coral-light);color:var(--coral-dark)}
+.h-display{font-size:3.75rem;line-height:1.1;letter-spacing:-1.5px}
+.h1{font-size:3rem;line-height:1.15;letter-spacing:-1px}
+.h2{font-size:2.25rem;line-height:1.2;letter-spacing:-.5px}
+.h3{font-size:1.75rem;line-height:1.25}
+.h4{font-size:1.375rem;line-height:1.3}
+.h5{font-size:1.125rem;line-height:1.4}
+.subtitle{font-size:1.125rem;line-height:1.5;color:var(--slate)}
+.small{font-size:.875rem}
+.caption{font-size:.8125rem;line-height:1.4;color:var(--stone)}
+.sec-head{max-width:720px;margin-bottom:40px}
+.sec-head .subtitle{margin-top:12px}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 .875rem/1.3 var(--font);padding:12px 24px;min-height:44px;border-radius:var(--r-full);border:1px solid transparent;cursor:pointer;transition:background .15s ease,transform .15s ease;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:active{background:var(--charcoal)}
+.btn-primary:disabled{background:var(--hairline);color:var(--muted);cursor:not-allowed}
+.btn-yellow{background:var(--brand-yellow);color:var(--primary)}
+.btn-blue{background:var(--brand-blue);color:#fff}
+.btn-blue:active{background:var(--blue-pressed)}
+.btn-secondary{background:transparent;color:var(--ink);border-color:var(--hairline-strong)}
+.btn-on-dark{background:#fff;color:var(--primary)}
+.btn-ghost{background:transparent;color:var(--ink);border-radius:var(--r-md);padding:8px 12px}
+.btn-sm{padding:8px 16px;min-height:36px}
+.btn-link{background:none;border:0;padding:0;color:var(--brand-blue);font:500 .875rem var(--font);cursor:pointer}
+
+/* 프로모 배너 + 네비 */
+.promo{background:var(--primary);color:#fff;font-size:.875rem;font-weight:500;text-align:center;padding:12px 16px}
+.promo .pill{display:inline-block;background:var(--brand-yellow);color:var(--primary);border-radius:var(--r-full);padding:2px 10px;margin-left:8px;font-size:.8125rem;font-weight:600}
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--hairline-soft)}
+.nav .wrap{display:flex;align-items:center;height:64px;gap:24px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:1.0625rem;letter-spacing:-.3px}
+.logo-mark{width:34px;height:34px;border-radius:var(--r-md);background:var(--brand-yellow);display:grid;place-items:center}
+.logo-mark svg{width:20px;height:20px}
+.nav-links{display:flex;gap:4px;margin-left:8px}
+.nav-links a{color:var(--ink);font-size:.875rem;font-weight:500;padding:8px 12px;border-radius:var(--r-md)}
+.nav-links a:active{background:var(--surface)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{width:36px;height:36px;border-radius:var(--r-full);border:1px solid var(--hairline);background:var(--canvas);display:grid;place-items:center;cursor:pointer;color:var(--ink);font:600 .8125rem var(--font)}
+.burger{display:none}
+.mobile-menu{display:none;border-top:1px solid var(--hairline-soft);padding:8px 16px 16px;background:#fff}
+.mobile-menu a{display:block;padding:12px 8px;color:var(--ink);font-weight:500;border-bottom:1px solid var(--hairline-soft)}
+.mobile-menu.open{display:block}
+
+/* 히어로 */
+.hero{padding:96px 0 64px;text-align:center}
+.hero .h-display{max-width:900px;margin:0 auto}
+.hero .subtitle{max-width:640px;margin:20px auto 0}
+.hero-actions{display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+.board{margin:56px auto 0;max-width:1100px;background:var(--canvas);border:1px solid var(--hairline-soft);border-radius:var(--r-xl);box-shadow:var(--e3);overflow:hidden;text-align:left}
+.board-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--hairline-soft);font-size:.8125rem;color:var(--steel)}
+.board-bar .dot{width:10px;height:10px;border-radius:50%;background:var(--hairline)}
+.board-bar .title{margin-left:8px;font-weight:500;color:var(--ink)}
+.board-bar .avatars{margin-left:auto;display:flex}
+.board-bar .avatars span{width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-left:-6px;display:grid;place-items:center;font-size:.6875rem;font-weight:600;color:var(--primary)}
+.board-canvas{position:relative;padding:40px 32px;background-color:var(--surface-soft);background-image:radial-gradient(var(--hairline) 1px,transparent 1px);background-size:20px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;align-items:start}
+.sticky{position:relative;padding:20px;border-radius:var(--r-xs);box-shadow:var(--e2);min-height:170px}
+.sticky .num{font-size:.75rem;font-weight:600;letter-spacing:.5px;opacity:.7}
+.sticky h4{font-size:1.25rem;margin:6px 0 8px}
+.sticky p{margin:0;font-size:.875rem;color:var(--charcoal)}
+.sticky:nth-child(1){background:var(--brand-yellow);transform:rotate(-2deg)}
+.sticky:nth-child(2){background:var(--teal-light);transform:rotate(1.5deg);margin-top:24px}
+.sticky:nth-child(3){background:var(--rose-light);transform:rotate(-1deg)}
+.sticky:nth-child(4){background:var(--coral-light);transform:rotate(2deg);margin-top:16px}
+.sticky:not(:last-child)::after{content:"";position:absolute;right:-26px;top:50%;width:24px;height:2px;background:var(--ink)}
+.sticky:not(:last-child)::before{content:"";position:absolute;right:-28px;top:calc(50% - 4px);border:5px solid transparent;border-left:7px solid var(--ink)}
+.board-photos{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;padding:0 32px 32px;background-color:var(--surface-soft);background-image:radial-gradient(var(--hairline) 1px,transparent 1px);background-size:20px 20px}
+.board-photos figure{margin:0;background:#fff;padding:8px 8px 10px;border-radius:var(--r-md);box-shadow:var(--e2)}
+.board-photos img{width:100%;height:180px;object-fit:cover;border-radius:var(--r-sm)}
+.board-photos figcaption{font-size:.75rem;color:var(--steel);margin-top:6px;font-weight:500}
+
+/* 통계 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.stat{padding:28px 20px}
+.stat b{display:block;font-size:3rem;font-weight:500;letter-spacing:-1.5px;line-height:1.1}
+.stat span{color:var(--slate);font-size:.875rem}
+
+/* 기능 카드 */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feature{border-radius:var(--r-xxxl);padding:32px;display:flex;flex-direction:column;gap:12px;min-height:280px}
+.feature p{margin:0;color:var(--charcoal)}
+.feature .tag{align-self:flex-start;font-size:.8125rem;font-weight:600;padding:4px 10px;border-radius:var(--r-full);background:rgba(255,255,255,.7)}
+.f-yellow{background:var(--brand-yellow)} .f-teal{background:var(--teal-light)} .f-rose{background:var(--rose-light)} .f-coral{background:var(--coral-light)} .f-white{background:#fff;border:1px solid var(--hairline-soft)}
+.feature h3{color:var(--ink-deep)}
+.feature .go{margin-top:auto}
+
+/* 카드/폼 */
+.card{background:var(--canvas);border:1px solid var(--hairline-soft);border-radius:var(--r-xl);padding:24px}
+.two-col{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:start}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+label.lb{font-size:.875rem;font-weight:500;color:var(--charcoal)}
+.hint{font-size:.8125rem;color:var(--stone)}
+input[type=text],input[type=tel],select,textarea{font:400 1rem/1.5 var(--font);color:var(--ink);background:var(--canvas);border:1px solid var(--hairline-strong);border-radius:var(--r-md);padding:10px 16px;min-height:44px;width:100%;outline:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--steel) 50%),linear-gradient(135deg,var(--steel) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:40px}
+textarea{min-height:88px;resize:vertical}
+input:focus,select:focus,textarea:focus{border:2px solid var(--brand-blue);padding:9px 15px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill-opt{position:relative}
+.pill-opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.pill-opt span{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:var(--r-full);border:1px solid var(--hairline);background:var(--canvas);color:var(--steel);font-size:.875rem;font-weight:500;cursor:pointer}
+.pill-opt input:checked+span{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pill-opt input:focus-visible+span{outline:2px solid var(--brand-blue);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.875rem;color:var(--charcoal)}
+.check input{width:20px;height:20px;margin-top:1px;accent-color:var(--primary)}
+.course-row{display:grid;grid-template-columns:1fr 110px 100px 36px;gap:8px;margin-bottom:8px}
+.course-row .rm{width:36px;height:44px;border:1px solid var(--hairline);border-radius:var(--r-md);background:#fff;cursor:pointer;color:var(--steel);font-size:1.1rem}
+.form-actions{display:flex;gap:12px;align-items:center;margin-top:24px;flex-wrap:wrap}
+
+/* 진단 */
+.diag{background:var(--surface-yellow);border-radius:var(--r-xl);padding:20px;margin-top:8px;display:none}
+.diag.open{display:block}
+.diag ol{margin:0 0 12px;padding-left:20px}
+.diag li{margin-bottom:10px;font-size:.9375rem}
+.diag .yn{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
+
+/* 내 프로필 카드 */
+.me-card{background:var(--lavender);border:2px solid var(--brand-blue);border-radius:var(--r-xl);padding:24px}
+.me-card h4{margin-bottom:4px}
+.me-courses{list-style:none;padding:0;margin:12px 0 0}
+.me-courses li{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--hairline-soft);font-size:.875rem}
+.side-photo{border-radius:var(--r-xxxl);overflow:hidden;position:relative;margin-bottom:20px}
+.side-photo img{width:100%;height:260px;object-fit:cover}
+.side-photo .cap{position:absolute;left:0;right:0;bottom:0;padding:20px;color:#fff;background:linear-gradient(transparent,rgba(5,0,56,.7));font-weight:500}
+
+/* 배지 */
+.badge{display:inline-flex;align-items:center;font-size:.8125rem;font-weight:600;line-height:1.4;padding:4px 10px;border-radius:var(--r-full);white-space:nowrap}
+.b-yellow{background:var(--surface-yellow);color:var(--yellow-dark)}
+.b-purple{background:var(--lavender);color:var(--brand-blue)}
+.b-coral{background:var(--coral-light);color:var(--coral-dark)}
+.b-teal{background:var(--teal-light);color:var(--moss-dark)}
+.b-success{background:var(--success);color:#fff}
+.b-dark{background:var(--primary);color:#fff}
+
+/* 필터 + 학습자 카드 */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;align-items:center}
+.filter{font:500 .875rem var(--font);border:1px solid var(--hairline-strong);border-radius:var(--r-full);padding:8px 40px 8px 16px;min-height:40px;width:auto;background-color:#fff}
+.filter:focus{padding:7px 39px 7px 15px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.person{background:#fff;border:1px solid var(--hairline-soft);border-radius:var(--r-xl);padding:24px;display:flex;flex-direction:column;gap:12px;transition:box-shadow .15s ease}
+.person:hover{box-shadow:var(--e1)}
+.person-top{display:flex;align-items:center;gap:12px}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:var(--primary);flex:none}
+.person h5{font-size:1.0625rem}
+.person .meta{font-size:.8125rem;color:var(--steel)}
+.score{margin-left:auto;text-align:right}
+.score b{font-size:1.5rem;font-weight:500;letter-spacing:-.5px}
+.score small{display:block;font-size:.6875rem;color:var(--stone);font-weight:600;letter-spacing:.5px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.person p{margin:0;font-size:.875rem;color:var(--charcoal)}
+.person .why{font-size:.8125rem;color:var(--slate);background:var(--surface);border-radius:var(--r-md);padding:8px 12px}
+.person .act{margin-top:auto;display:flex;gap:8px;align-items:center}
+.empty{grid-column:1/-1;text-align:center;padding:48px 24px;border:1px dashed var(--hairline-strong);border-radius:var(--r-xl);color:var(--slate)}
+
+/* 매칭함 */
+.inbox{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px}
+.inbox .card h4{margin-bottom:12px}
+.req{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--hairline-soft)}
+.req:last-child{border-bottom:0}
+.req .txt{flex:1;min-width:0}
+.req .txt b{font-weight:500}
+.req .txt div{font-size:.8125rem;color:var(--steel);overflow:hidden;text-overflow:ellipsis}
+.req .btns{display:flex;gap:6px}
+
+/* 그룹 */
+.group{background:#fff;border:1px solid var(--hairline-soft);border-radius:var(--r-xxxl);overflow:hidden;display:flex;flex-direction:column}
+.group-head{padding:24px 24px 16px}
+.group-head .tags{margin-bottom:12px}
+.group-head h4{margin-bottom:6px}
+.group-head p{margin:0;font-size:.875rem;color:var(--charcoal)}
+.group-body{padding:0 24px 24px;margin-top:auto}
+.meter{height:8px;border-radius:var(--r-full);background:var(--hairline-soft);overflow:hidden;margin:12px 0 6px}
+.meter i{display:block;height:100%;background:var(--primary);border-radius:var(--r-full)}
+.meter.ok i{background:var(--success)}
+.group-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.g-yellow .group-head{background:var(--surface-yellow)} .g-teal .group-head{background:#effdfb} .g-rose .group-head{background:#fff3fa} .g-coral .group-head{background:#fff5f5}
+
+/* 단계 (pricing 4-tier) */
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tier{background:#fff;border:1px solid var(--hairline);border-radius:var(--r-xl);padding:32px;display:flex;flex-direction:column;gap:12px}
+.tier.featured{background:var(--lavender);border:2px solid var(--brand-blue)}
+.tier.dark{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tier.dark h3,.tier.dark .price{color:#fff}
+.tier.dark li{color:#d6d8df}
+.tier .price{font-size:2.25rem;font-weight:500;letter-spacing:-.5px;line-height:1.2}
+.tier .price small{font-size:.875rem;color:var(--steel);font-weight:400;letter-spacing:0}
+.tier.dark .price small{color:var(--muted)}
+.tier ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:8px}
+.tier li{font-size:.875rem;color:var(--charcoal);padding-left:22px;position:relative}
+.tier li::before{content:"";position:absolute;left:2px;top:6px;width:10px;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+.tier .btn{margin-top:auto}
+
+/* 스토리 */
+.stories{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.story{border:1px solid var(--hairline-soft);border-radius:var(--r-xxxl);overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.story img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.story .in{padding:24px;display:flex;flex-direction:column;gap:10px}
+.story p{margin:0;font-size:.9375rem;color:var(--charcoal)}
+.credit{font-size:.75rem;color:var(--stone);margin-top:16px}
+.credit a{color:var(--steel);text-decoration:underline}
+
+/* FAQ */
+.faq{max-width:860px}
+.faq details{border-bottom:1px solid var(--hairline);padding:24px 0}
+.faq summary{list-style:none;cursor:pointer;font-size:1.125rem;font-weight:500;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.5rem;line-height:1;color:var(--steel)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:12px 0 0;color:var(--slate)}
+
+/* CTA + 푸터 */
+.cta{background:var(--primary);color:#fff;border-radius:var(--r-feature);padding:64px;text-align:center}
+.cta h2{color:#fff}
+.cta p{color:var(--muted);margin:12px auto 28px;max-width:560px}
+footer{background:var(--primary);color:#fff;padding:64px 0 40px;margin-top:96px}
+.foot-grid{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:32px}
+footer h6{font-size:1rem;font-weight:500;margin:0 0 12px}
+footer a,footer li{color:var(--muted);font-size:.875rem;display:block;padding:4px 0}
+footer ul{list-style:none;padding:0;margin:0}
+.foot-bottom{border-top:1px solid #3a3a42;margin-top:40px;padding-top:24px;font-size:.75rem;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* 모달 + 토스트 */
+.modal{position:fixed;inset:0;background:rgba(5,0,56,.4);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.open{display:flex}
+.modal-box{background:#fff;border-radius:var(--r-xl);box-shadow:var(--e4);padding:32px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.modal-box h3{margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--primary);color:#fff;padding:12px 20px;border-radius:var(--r-full);font-size:.875rem;font-weight:500;z-index:200;transition:transform .2s ease;max-width:calc(100% - 32px);text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.mode-note{font-size:.8125rem;color:var(--yellow-dark);background:var(--surface-yellow);border-radius:var(--r-md);padding:8px 12px;display:inline-block}
+
+/* ===== 반응형 ===== */
+@media (max-width:1279px){.h-display{font-size:3.25rem}}
+@media (max-width:1023px){
+  .nav-links{display:none}.burger{display:grid}.nav .nav-right .btn-primary{display:none}
+  .two-col{grid-template-columns:1fr}
+  .tiers{grid-template-columns:1fr 1fr}
+  .grid3,.stories,.features{grid-template-columns:1fr 1fr}
+  .board-canvas{grid-template-columns:1fr 1fr}
+  .sticky::after,.sticky::before{display:none}
+  .foot-grid{grid-template-columns:1fr 1fr 1fr}
+  .foot-grid>div:first-child{grid-column:1/-1}
+  .h-display{font-size:3rem}
+}
+@media (max-width:767px){
+  .wrap{padding:0 20px}
+  .section{padding:64px 0}
+  .hero{padding:56px 0 40px}
+  .h-display{font-size:2.25rem;letter-spacing:-1px}
+  .h1{font-size:2rem}.h2{font-size:1.75rem}.h3{font-size:1.375rem}
+  .grid3,.stories,.features,.inbox{grid-template-columns:1fr}
+  .tiers{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat b{font-size:2.25rem}
+  .form-grid{grid-template-columns:1fr}
+  .course-row{grid-template-columns:1fr 1fr 44px}
+  .course-row input{grid-column:1/-1}
+  .course-row .rm{width:44px}
+  .board-canvas{grid-template-columns:1fr;padding:24px 20px;gap:16px}
+  .sticky{min-height:0;margin-top:0!important}
+  .board-photos{grid-template-columns:1fr 1fr;padding:0 20px 20px}
+  .board-photos figure:first-child{grid-column:1/-1}
+  .board-photos img{height:140px}
+  .cta{padding:40px 24px;border-radius:var(--r-xxxl)}
+  .foot-grid{grid-template-columns:1fr 1fr}
+  .feature{min-height:0}
+  .icon-btn{width:44px;height:44px}
+  .filter{min-height:44px}
+  .promo .long{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="promo">2027년 시범 운영 · 연제구민 누구나 무료<span class="long"> · 5명이 모이면 학습동아리로</span><span class="pill">지금 등록</span></div>
+
+<nav class="nav" aria-label="주요 메뉴">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="배움이음 연제 처음으로">
+      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><circle cx="5" cy="10" r="3" fill="#1c1c1e"/><circle cx="15" cy="10" r="3" fill="#1c1c1e"/><path d="M8 10h4" stroke="#1c1c1e" stroke-width="2" stroke-linecap="round"/></svg></span>
+      배움이음 연제
+    </a>
+    <div class="nav-links">
+      <a href="#register">내 배움 등록</a>
+      <a href="#find">학습자 찾기</a>
+      <a href="#groups">그룹</a>
+      <a href="#levels">단계 안내</a>
+      <a href="#faq">자주 묻는 질문</a>
+    </div>
+    <div class="nav-right">
+      <button class="icon-btn" id="bigText" aria-pressed="false" title="큰 글씨">가+</button>
+      <a class="btn btn-primary btn-sm" href="#register">시작하기</a>
+      <button class="icon-btn burger" id="burger" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#register">내 배움 등록</a><a href="#find">학습자 찾기</a><a href="#groups">그룹</a><a href="#levels">단계 안내</a><a href="#faq">자주 묻는 질문</a>
+  </div>
+</nav>
+
+<main id="top">
+<!-- 히어로 -->
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">연제구 평생학습 매칭</span>
+    <h1 class="h-display">내 배움을 등록하면,<br>같이 배울 사람이 생깁니다</h1>
+    <p class="subtitle">내 단계와 들은 강좌를 적어 두세요. 같은 분야·단계·동네·시간인 학습자를 찾아 주고, 5명이 모이면 학습동아리로 이어 드립니다.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#register">내 배움 등록하기</a>
+      <a class="btn btn-secondary" href="#find">학습자 둘러보기</a>
+    </div>
+
+    <div class="board" aria-label="배움이음 4단계 보드">
+      <div class="board-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">배움이음 보드 · 이렇게 이어져요</span>
+        <span class="avatars" aria-hidden="true"><span style="background:var(--brand-yellow)">연</span><span style="background:var(--teal-light)">거</span><span style="background:var(--rose-light)">토</span><span style="background:var(--coral-light)">+2</span></span></div>
+      <div class="board-canvas">
+        <div class="sticky"><div class="num">STEP 1</div><h4>내 배움 등록</h4><p>내 단계와 지금까지 들은 강좌를 적어요.</p></div>
+        <div class="sticky"><div class="num">STEP 2</div><h4>학습자 찾기</h4><p>분야·단계·동네·시간이 맞는 사람을 찾아요.</p></div>
+        <div class="sticky"><div class="num">STEP 3</div><h4>매칭</h4><p>서로 '함께해요'를 누르면 연결돼요.</p></div>
+        <div class="sticky"><div class="num">STEP 4</div><h4>그룹 만들기</h4><p>5명이 모이면 동아리나 찾아가는 강좌로!</p></div>
+      </div>
+      <div class="board-photos">
+        <figure><img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=75" alt="테이블에 둘러앉아 웃으며 함께 공부하는 사람들"><figcaption>같은 관심사로 모인 그룹</figcaption></figure>
+        <figure><img src="https://images.unsplash.com/photo-1760351561007-526f5353cc76?auto=format&fit=crop&w=600&q=75" alt="노트북을 보며 함께 공부하는 두 사람"><figcaption>매칭된 배움 친구</figcaption></figure>
+        <figure><img src="https://images.unsplash.com/photo-1563461660947-507ef49e9c47?auto=format&fit=crop&w=600&q=75" alt="노트북으로 함께 작업하는 사람들"><figcaption>동네 공간에서 스터디</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 숫자 -->
+<section class="tight">
+  <div class="wrap">
+    <div class="stats" id="stats">
+      <div class="stat"><b id="stLearners">0</b><span>등록한 학습자</span></div>
+      <div class="stat"><b id="stCourses">0</b><span>기록된 강좌</span></div>
+      <div class="stat"><b id="stMatches">0</b><span>성사된 매칭</span></div>
+      <div class="stat"><b id="stGroups">0</b><span>만들어진 그룹</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 기능 -->
+<section class="section" style="padding-top:32px">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow purple">웹페이지 기능</span><h2 class="h2">혼자 배우다 멈추지 않도록, 세 가지로 이어 드려요</h2></div>
+    <div class="features">
+      <div class="feature f-yellow"><span class="tag">기능 1</span><h3 class="h3">나의 배움 기록</h3><p>내 단계, 들은 강좌, 수료 여부를 한곳에 적어 둡니다. 기록이 쌓이면 다음 단계가 보여요.</p><a class="btn btn-primary go" href="#register">기록하기</a></div>
+      <div class="feature f-teal"><span class="tag">기능 2</span><h3 class="h3">배움 친구 찾기·매칭</h3><p>나와 얼마나 맞는지 점수로 보여 드려요. 양쪽이 수락해야 연결되니 안심하세요.</p><a class="btn btn-primary go" href="#find">찾아보기</a></div>
+      <div class="feature f-rose"><span class="tag">기능 3</span><h3 class="h3">그룹 만들기</h3><p>매칭된 사람과 그룹을 만들고, 5명이 되면 학습동아리 등록이나 찾아가는 강좌를 신청해요.</p><a class="btn btn-primary go" href="#groups">그룹 보기</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1. 등록 -->
+<section class="section bg-surface" id="register">
+  <div class="wrap two-col">
+    <div class="card" style="padding:32px">
+      <span class="eyebrow">STEP 1</span>
+      <h2 class="h2" style="margin-bottom:8px">내 배움 등록</h2>
+      <p class="subtitle" style="margin:0 0 24px">3분이면 끝나요. 이름 대신 별명을 써도 됩니다.</p>
+      <form id="regForm" novalidate>
+        <div class="form-grid">
+          <div class="field"><label class="lb" for="fNick">별명</label><input type="text" id="fNick" maxlength="20" placeholder="예: 연산동 해바라기" required></div>
+          <div class="field"><label class="lb" for="fDong">사는 동네</label>
+            <select id="fDong" required><option value="">선택하세요</option></select></div>
+          <div class="field"><label class="lb" for="fField">배우고 싶은 분야</label>
+            <select id="fField" required><option value="">선택하세요</option></select></div>
+          <div class="field"><label class="lb" for="fGoal">배우는 목적</label>
+            <select id="fGoal"><option>취미</option><option>자격 취득</option><option>일자리·창업</option><option>강사 활동</option></select></div>
+          <div class="field full"><span class="lb">나의 단계</span>
+            <div class="pills" id="levelPills" role="radiogroup" aria-label="나의 단계"></div>
+            <button type="button" class="btn-link" id="diagBtn" style="align-self:flex-start;margin-top:4px">내 단계를 잘 모르겠어요 → 간단 진단</button>
+            <div class="diag" id="diag">
+              <ol>
+                <li>이 분야 강좌를 끝까지 들어 본 적이 있나요?<span class="yn"><label class="pill-opt"><input type="radio" name="q1" value="1"><span>예</span></label><label class="pill-opt"><input type="radio" name="q1" value="0"><span>아니요</span></label></span></li>
+                <li>혼자서 결과물(작품·글·문서 등)을 만들 수 있나요?<span class="yn"><label class="pill-opt"><input type="radio" name="q2" value="1"><span>예</span></label><label class="pill-opt"><input type="radio" name="q2" value="0"><span>아니요</span></label></span></li>
+                <li>다른 사람에게 가르쳐 줄 수 있나요?<span class="yn"><label class="pill-opt"><input type="radio" name="q3" value="1"><span>예</span></label><label class="pill-opt"><input type="radio" name="q3" value="0"><span>아니요</span></label></span></li>
+              </ol>
+              <button type="button" class="btn btn-primary btn-sm" id="diagDone">결과 보기</button> <span id="diagResult" class="small"></span>
+            </div>
+          </div>
+          <div class="field full"><span class="lb">가능한 시간 (여러 개 선택)</span>
+            <div class="pills" id="timePills"></div></div>
+          <div class="field full"><span class="lb">내가 들은 강좌</span>
+            <div id="courseRows"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="addCourse" style="align-self:flex-start">+ 강좌 추가</button></div>
+          <div class="field full"><label class="lb" for="fIntro">한 줄 소개</label>
+            <textarea id="fIntro" maxlength="200" placeholder="예: 스마트폰 중급까지 들었어요. 저녁에 같이 연습할 분 찾아요."></textarea></div>
+          <div class="field full"><label class="check"><input type="checkbox" id="fOnline"> 온라인 모임도 괜찮아요</label></div>
+          <div class="field"><label class="lb" for="fPhone">연락처 (선택)</label><input type="tel" id="fPhone" placeholder="010-0000-0000"><span class="hint">화면에 공개되지 않아요. 담당자만 봅니다.</span></div>
+          <div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="fAgree"> 연락처 수집·이용에 동의합니다 (연락처를 적을 때만)</label></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="regSubmit">등록하고 배움 친구 찾기</button>
+          <span class="hint" id="regMsg"></span>
+        </div>
+      </form>
+    </div>
+    <div>
+      <div class="side-photo"><img src="https://images.unsplash.com/photo-1758685848208-e108b6af94cc?auto=format&fit=crop&w=900&q=75" alt="칠판 앞에서 노트북으로 공부하는 사람"><div class="cap">기록이 쌓이면, 다음에 배울 것이 보여요</div></div>
+      <div id="meBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 찾기 -->
+<section class="section" id="find">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow purple">STEP 2 · 3</span><h2 class="h2">나와 맞는 학습자 찾기</h2>
+      <p class="subtitle">분야 40점, 단계 25점, 시간 20점, 동네 15점으로 얼마나 맞는지 계산해요. 한 단계 이상 차이 나면 멘토로 추천합니다.</p></div>
+    <div class="filters">
+      <select class="filter" id="flField" aria-label="분야"><option value="">모든 분야</option></select>
+      <select class="filter" id="flLevel" aria-label="단계"><option value="">모든 단계</option></select>
+      <select class="filter" id="flDong" aria-label="동네"><option value="">모든 동네</option></select>
+      <select class="filter" id="flTime" aria-label="시간"><option value="">모든 시간</option></select>
+      <span class="hint" id="findHint"></span>
+    </div>
+    <div class="grid3" id="people"></div>
+
+    <div class="inbox" id="inbox">
+      <div class="card"><h4 class="h5">받은 '함께해요'</h4><div id="inList"></div></div>
+      <div class="card"><h4 class="h5">연결된 배움 친구</h4><div id="okList"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 그룹 -->
+<section class="section bg-surface" id="groups">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:40px">
+      <div class="sec-head" style="margin:0"><span class="eyebrow coral">STEP 4</span><h2 class="h2">배움 그룹</h2>
+        <p class="subtitle">5명이 모이면 학습동아리 등록이나 찾아가는 강좌를 신청할 수 있어요. 구에서 장소와 활동비를 지원합니다.</p></div>
+      <button class="btn btn-primary" id="newGroupBtn">+ 그룹 만들기</button>
+    </div>
+    <div class="filters"><select class="filter" id="gfField" aria-label="그룹 분야"><option value="">모든 분야</option></select>
+      <label class="check" style="align-items:center"><input type="checkbox" id="gfMine"> 내가 참여한 그룹만</label></div>
+    <div class="grid3" id="groupList"></div>
+  </div>
+</section>
+
+<!-- 단계 안내 -->
+<section class="section" id="levels">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow">성장 사다리</span><h2 class="h2">기초에서 전문가까지, 4단계로 이어 배워요</h2>
+      <p class="subtitle">앞 단계를 마치면 다음 단계에 신청할 수 있어요. 전문가 단계 수료자는 주민 강사·멘토로 다시 이웃을 가르칩니다.</p></div>
+    <div class="tiers">
+      <div class="tier"><span class="badge b-yellow" style="align-self:flex-start">1단계</span><h3 class="h3">기초</h3><div class="price">무료 <small>/ 8주</small></div><p class="small" style="margin:0;color:var(--slate)">흥미를 찾고 기본 개념을 익혀요.</p><ul><li>동네 거점 강의실·온라인</li><li>출석 80%면 수료</li><li>수준 진단으로 건너뛰기 가능</li></ul><a class="btn btn-secondary" href="#find" data-level="기초">기초 학습자 보기</a></div>
+      <div class="tier"><span class="badge b-teal" style="align-self:flex-start">2단계</span><h3 class="h3">중급</h3><div class="price">무료 <small>/ 12주</small></div><p class="small" style="margin:0;color:var(--slate)">실습으로 직접 해 봐요.</p><ul><li>실습형 강의·과제</li><li>결과물 1건 제출</li><li>수료 후 후속 동아리 연결</li></ul><a class="btn btn-secondary" href="#find" data-level="중급">중급 학습자 보기</a></div>
+      <div class="tier featured"><span class="badge b-purple" style="align-self:flex-start">3단계 · 그룹 추천</span><h3 class="h3">심화</h3><div class="price">감면 <small>/ 16주</small></div><p class="small" style="margin:0;color:var(--slate)">프로젝트로 응용하고 문제를 풀어요.</p><ul><li>학습동아리와 함께 진행</li><li>저소득층 전액 감면</li><li>프로젝트 발표로 수료</li></ul><a class="btn btn-blue" href="#find" data-level="심화">심화 학습자 보기</a></div>
+      <div class="tier dark"><span class="badge b-dark" style="align-self:flex-start;background:var(--brand-yellow);color:var(--primary)">4단계</span><h3 class="h3">전문가</h3><div class="price">활동비 <small>/ 6개월</small></div><p class="small" style="margin:0;color:var(--muted)">가르치며 지역에 돌려줘요.</p><ul><li>주민 강사 양성</li><li>그룹 멘토 활동</li><li>재능기부 강좌 개설</li></ul><a class="btn btn-on-dark" href="#find" data-level="전문가">멘토 찾기</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 스토리 -->
+<section class="section bg-surface">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow coral">이렇게 이어져요</span><h2 class="h2">배움이음으로 만들어질 장면들</h2></div>
+    <div class="stories">
+      <article class="story"><img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=75" alt="테이블에 모여 웃으며 공부하는 사람들" loading="lazy"><div class="in"><span class="badge b-yellow" style="align-self:flex-start">학습동아리</span><h4 class="h4">강좌는 끝나도 모임은 계속</h4><p>중급 수료생 5명이 매칭으로 모여 동아리를 만들고, 행정복지센터에서 매주 만나요.</p></div></article>
+      <article class="story"><img src="https://images.unsplash.com/photo-1760351561007-526f5353cc76?auto=format&fit=crop&w=900&q=75" alt="노트북 앞에서 함께 공부하는 두 사람" loading="lazy"><div class="in"><span class="badge b-teal" style="align-self:flex-start">배움 친구</span><h4 class="h4">저녁에 같이 연습할 사람</h4><p>같은 단계, 같은 시간대인 이웃을 찾아 퇴근 후 온라인으로 함께 복습해요.</p></div></article>
+      <article class="story"><img src="https://images.unsplash.com/photo-1758685848142-06e158cf64bc?auto=format&fit=crop&w=900&q=75" alt="노트북이 있는 책상에서 웃고 있는 강사" loading="lazy"><div class="in"><span class="badge b-purple" style="align-self:flex-start">멘토</span><h4 class="h4">배운 사람이 다시 가르쳐요</h4><p>전문가 단계 주민이 기초·중급 그룹의 멘토가 되어 배움이 동네 안에서 돌아요.</p></div></article>
+    </div>
+    <p class="credit">사진: <a href="https://unsplash.com/photos/g1Kr4Ozfoac" target="_blank" rel="noopener">Unsplash</a> · <a href="https://unsplash.com/photos/2FDdgn0-W_o" target="_blank" rel="noopener">Unsplash</a> · <a href="https://unsplash.com/photos/XZkk5xT8Xrk" target="_blank" rel="noopener">Unsplash</a> · <a href="https://unsplash.com/photos/CBztr5_8Hso" target="_blank" rel="noopener">Unsplash</a> · <a href="https://unsplash.com/photos/TOuMSV0Nqjk" target="_blank" rel="noopener">Unsplash</a> (Unsplash License, 무료)</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow">자주 묻는 질문</span><h2 class="h2">궁금한 점</h2></div>
+    <div class="faq">
+      <details><summary>돈이 드나요?</summary><p>등록, 매칭, 그룹 만들기는 모두 무료예요. 기초·중급 과정도 무료이고, 심화 과정은 저소득층에게 수강료를 감면해 드립니다.</p></details>
+      <details><summary>제 연락처가 다른 사람에게 보이나요?</summary><p>아니요. 화면에는 별명, 동네, 단계, 관심 분야만 보입니다. 연락처는 담당자만 확인하고, 서로 '함께해요'를 수락한 뒤 담당자가 연결해 드려요.</p></details>
+      <details><summary>인터넷이 어려운데 어떻게 하나요?</summary><p>가까운 동 행정복지센터에 오시거나 전화하시면 담당자가 대신 등록하고 매칭해 드립니다. 위쪽의 '가+' 버튼을 누르면 글씨가 커져요.</p></details>
+      <details><summary>그룹이 5명이 되면 무엇을 지원받나요?</summary><p>학습동아리로 등록하면 동네 공간 무료 대관, 활동비, 동아리 리더 교육을 지원받아요. 강사가 필요하면 찾아가는 강좌를 신청할 수 있어요.</p></details>
+      <details><summary>제 단계를 모르겠어요.</summary><p>등록할 때 '간단 진단'의 세 가지 질문에 답하면 알맞은 단계를 알려 드려요. 나중에 언제든 바꿀 수 있어요.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cta">
+    <h2 class="h1">오늘 등록하면, 내일은 함께 배워요</h2>
+    <p>누구나 경제적·지역적 여건과 관계없이 배우고 싶은 만큼 성장하는 연제구를 함께 만들어요.</p>
+    <a class="btn btn-on-dark" href="#register">내 배움 등록하기</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="logo" href="#top" style="color:#fff;padding:0"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><circle cx="5" cy="10" r="3" fill="#1c1c1e"/><circle cx="15" cy="10" r="3" fill="#1c1c1e"/><path d="M8 10h4" stroke="#1c1c1e" stroke-width="2" stroke-linecap="round"/></svg></span>배움이음 연제</a>
+        <p style="color:var(--muted);font-size:.875rem;margin:12px 0 0;max-width:320px">배움을 잇고 사람을 잇는 연제구 평생학습 매칭 서비스 (시범 운영안)</p></div>
+      <div><h6>배우기</h6><ul><li><a href="#register">내 배움 등록</a></li><li><a href="#levels">단계 안내</a></li></ul></div>
+      <div><h6>함께하기</h6><ul><li><a href="#find">학습자 찾기</a></li><li><a href="#groups">배움 그룹</a></li></ul></div>
+      <div><h6>도움</h6><ul><li><a href="#faq">자주 묻는 질문</a></li><li>동 행정복지센터 대신 신청</li></ul></div>
+    </div>
+    <div class="foot-bottom"><span>배움이음 연제 · 연제 평생학습 기획단 제안</span><span id="modeLabel"></span></div>
+  </div>
+</footer>
+
+<!-- 그룹 만들기 모달 -->
+<div class="modal" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="gmTitle">
+  <div class="modal-box">
+    <h3 class="h3" id="gmTitle">그룹 만들기</h3>
+    <p class="small" style="color:var(--slate);margin:0 0 20px">만든 사람이 첫 번째 멤버가 돼요. 5명이 모이면 동아리 신청 버튼이 열립니다.</p>
+    <form id="groupForm" novalidate>
+      <div class="form-grid">
+        <div class="field full"><label class="lb" for="gName">그룹 이름</label><input type="text" id="gName" maxlength="30" placeholder="예: 저녁 엑셀 스터디" required></div>
+        <div class="field"><label class="lb" for="gField">분야</label><select id="gField" required></select></div>
+        <div class="field"><label class="lb" for="gLevel">단계</label><select id="gLevel" required></select></div>
+        <div class="field"><label class="lb" for="gDong">모이는 동네</label><select id="gDong" required></select></div>
+        <div class="field"><label class="lb" for="gMax">최대 인원</label><select id="gMax"><option>5</option><option>6</option><option selected>8</option><option>10</option><option>15</option></select></div>
+        <div class="field full"><label class="lb" for="gSchedule">모임 시간</label><input type="text" id="gSchedule" placeholder="예: 매주 화 저녁 7시"></div>
+        <div class="field full"><label class="lb" for="gDesc">무엇을 함께 하나요?</label><textarea id="gDesc" maxlength="300"></textarea></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">만들기</button><button class="btn btn-secondary" type="button" data-close>취소</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   설정: Supabase 프로젝트 주소와 anon 키를 넣으면 실제 DB에 저장됩니다.
+   비워 두면 이 브라우저에만 저장되는 '데모 모드'로 동작합니다.
+   (Supabase 대시보드 > Project Settings > API)
+   ========================================================= */
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+
+const DONGS = ["거제1동","거제2동","거제3동","거제4동","연산1동","연산2동","연산3동","연산4동","연산5동","연산6동","연산8동","연산9동","온라인"];
+const FIELDS = ["디지털·AI","인문·글쓰기","생활공예·창업","외국어","건강·운동","문화·예술"];
+const LEVELS = ["기초","중급","심화","전문가"];
+const TIMES = ["평일 낮","평일 저녁","주말"];
+const TINTS = ["var(--brand-yellow)","var(--teal-light)","var(--rose-light)","var(--coral-light)","var(--orange-light)","var(--lavender)"];
+const LEVEL_BADGE = {"기초":"b-yellow","중급":"b-teal","심화":"b-purple","전문가":"b-dark"};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); };
+
+/* ---------- 데이터 계층 ---------- */
+const useSupabase = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+const sb = useSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+
+const SEED = () => ({
+  learners: [
+    {id:"11111111-1111-1111-1111-111111111111",nickname:"연산동 해바라기",dong:"연산5동",field:"디지털·AI",level:"중급",times:["평일 저녁","주말"],goal:"자격 취득",intro:"스마트폰 활용 중급까지 들었어요. AI로 사진 정리하는 법을 같이 공부하고 싶어요.",online_ok:true},
+    {id:"22222222-2222-2222-2222-222222222222",nickname:"거제동 책벌레",dong:"거제2동",field:"인문·글쓰기",level:"심화",times:["평일 낮"],goal:"강사 활동",intro:"자서전 쓰기 심화반 수료. 동네 어르신 글쓰기 모임을 만들고 싶어요.",online_ok:false},
+    {id:"33333333-3333-3333-3333-333333333333",nickname:"토요일의 목수",dong:"연산9동",field:"생활공예·창업",level:"기초",times:["주말"],goal:"일자리·창업",intro:"목공 기초반을 막 시작했어요. 주말에 같이 연습할 분!",online_ok:false},
+    {id:"44444444-4444-4444-4444-444444444444",nickname:"온천천 산책러",dong:"연산2동",field:"디지털·AI",level:"중급",times:["평일 저녁"],goal:"취미",intro:"엑셀·한글 중급 수료. 저녁에 온라인으로도 괜찮아요.",online_ok:true},
+    {id:"55555555-5555-5555-5555-555555555555",nickname:"배움 멘토 김선생",dong:"거제1동",field:"디지털·AI",level:"전문가",times:["평일 낮","평일 저녁"],goal:"강사 활동",intro:"디지털 강사 10년차. 기초·중급 그룹 멘토 해드려요.",online_ok:true},
+    {id:"66666666-6666-6666-6666-666666666666",nickname:"거제3동 영어새싹",dong:"거제3동",field:"외국어",level:"기초",times:["평일 낮","주말"],goal:"취미",intro:"손주와 영어로 대화하고 싶어서 시작했어요.",online_ok:false}
+  ],
+  courses: [
+    {id:uid(),learner_id:"11111111-1111-1111-1111-111111111111",course_name:"스마트폰 첫걸음",level:"기초",status:"수료"},
+    {id:uid(),learner_id:"11111111-1111-1111-1111-111111111111",course_name:"스마트폰 사진·영상 편집",level:"중급",status:"수료"},
+    {id:uid(),learner_id:"22222222-2222-2222-2222-222222222222",course_name:"나의 인생 이야기 쓰기",level:"심화",status:"수료"},
+    {id:uid(),learner_id:"44444444-4444-4444-4444-444444444444",course_name:"생활 엑셀",level:"중급",status:"수료"},
+    {id:uid(),learner_id:"55555555-5555-5555-5555-555555555555",course_name:"디지털 강사 양성과정",level:"전문가",status:"수료"}
+  ],
+  matches: [],
+  groups: [
+    {id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",name:"AI 사진정리 스터디",field:"디지털·AI",level:"중급",dong:"연산5동",schedule:"매주 목 저녁 7시",description:"스마트폰 사진을 AI로 정리하고 앨범 만들기",max_members:8,leader_id:"11111111-1111-1111-1111-111111111111",status:"모집중"},
+    {id:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",name:"거제동 인생글방",field:"인문·글쓰기",level:"심화",dong:"거제2동",schedule:"격주 화 오전 10시",description:"각자의 인생 이야기를 써서 문집으로 엮어요",max_members:10,leader_id:"22222222-2222-2222-2222-222222222222",status:"모집중"}
+  ],
+  members: [
+    {group_id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",learner_id:"11111111-1111-1111-1111-111111111111"},
+    {group_id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",learner_id:"44444444-4444-4444-4444-444444444444"},
+    {group_id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",learner_id:"55555555-5555-5555-5555-555555555555"},
+    {group_id:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",learner_id:"22222222-2222-2222-2222-222222222222"}
+  ]
+});
+const LS_KEY = "baeumieum-demo-v1";
+const local = {
+  load(){ try { return JSON.parse(localStorage.getItem(LS_KEY)) || SEED(); } catch { return SEED(); } },
+  save(d){ localStorage.setItem(LS_KEY, JSON.stringify(d)); }
+};
+
+const DB = {
+  async all(){
+    if (!sb){ return local.load(); }
+    const [l,c,m,g,gm] = await Promise.all([
+      sb.from("learners").select("*").order("created_at",{ascending:false}),
+      sb.from("learner_courses").select("*"),
+      sb.from("match_requests").select("*"),
+      sb.from("study_groups").select("*").order("created_at",{ascending:false}),
+      sb.from("group_members").select("*")
+    ]);
+    for (const r of [l,c,m,g,gm]) if (r.error) throw r.error;
+    return {learners:l.data,courses:c.data,matches:m.data,groups:g.data,members:gm.data};
+  },
+  async addLearner(learner, courses, contact){
+    if (!sb){
+      const d = local.load(); const id = uid();
+      d.learners.unshift({id, ...learner});
+      courses.forEach(c => d.courses.push({id:uid(), learner_id:id, ...c}));
+      local.save(d); return id;
+    }
+    const {data, error} = await sb.from("learners").insert(learner).select("id").single();
+    if (error) throw error;
+    if (courses.length){ const r = await sb.from("learner_courses").insert(courses.map(c => ({...c, learner_id:data.id}))); if (r.error) throw r.error; }
+    if (contact){ const r = await sb.from("learner_contacts").insert({learner_id:data.id, ...contact}); if (r.error) throw r.error; }
+    return data.id;
+  },
+  async updateLearner(id, learner, courses){
+    if (!sb){
+      const d = local.load(); const i = d.learners.findIndex(x => x.id === id);
+      if (i >= 0) d.learners[i] = {...d.learners[i], ...learner};
+      d.courses = d.courses.filter(c => c.learner_id !== id).concat(courses.map(c => ({id:uid(), learner_id:id, ...c})));
+      local.save(d); return id;
+    }
+    let r = await sb.from("learners").update(learner).eq("id", id); if (r.error) throw r.error;
+    r = await sb.from("learner_courses").delete().eq("learner_id", id); if (r.error) throw r.error;
+    if (courses.length){ r = await sb.from("learner_courses").insert(courses.map(c => ({...c, learner_id:id}))); if (r.error) throw r.error; }
+    return id;
+  },
+  async requestMatch(from, to){
+    if (!sb){ const d = local.load(); if (!d.matches.some(m => m.from_learner===from && m.to_learner===to)) d.matches.push({id:uid(),from_learner:from,to_learner:to,status:"대기",created_at:new Date().toISOString()}); local.save(d); return; }
+    const {error} = await sb.from("match_requests").insert({from_learner:from,to_learner:to});
+    if (error && error.code !== "23505") throw error;
+  },
+  async respondMatch(id, status){
+    if (!sb){ const d = local.load(); const m = d.matches.find(x => x.id===id); if (m) m.status = status; local.save(d); return; }
+    const {error} = await sb.from("match_requests").update({status}).eq("id", id); if (error) throw error;
+  },
+  async createGroup(g, me){
+    if (!sb){ const d = local.load(); const id = uid(); d.groups.unshift({id, ...g, leader_id:me, status:"모집중"}); d.members.push({group_id:id, learner_id:me}); local.save(d); return id; }
+    const {data, error} = await sb.from("study_groups").insert({...g, leader_id:me}).select("id").single(); if (error) throw error;
+    const r = await sb.from("group_members").insert({group_id:data.id, learner_id:me}); if (r.error) throw r.error;
+    return data.id;
+  },
+  async join(groupId, me){
+    if (!sb){ const d = local.load(); if (!d.members.some(m => m.group_id===groupId && m.learner_id===me)) d.members.push({group_id:groupId, learner_id:me}); local.save(d); return; }
+    const {error} = await sb.from("group_members").insert({group_id:groupId, learner_id:me}); if (error && error.code !== "23505") throw error;
+  },
+  async leave(groupId, me){
+    if (!sb){ const d = local.load(); d.members = d.members.filter(m => !(m.group_id===groupId && m.learner_id===me)); local.save(d); return; }
+    const {error} = await sb.from("group_members").delete().eq("group_id", groupId).eq("learner_id", me); if (error) throw error;
+  },
+  async setGroupStatus(groupId, status){
+    if (!sb){ const d = local.load(); const g = d.groups.find(x => x.id===groupId); if (g) g.status = status; local.save(d); return; }
+    const {error} = await sb.from("study_groups").update({status}).eq("id", groupId); if (error) throw error;
+  }
+};
+
+/* ---------- 상태 ---------- */
+let STATE = {learners:[],courses:[],matches:[],groups:[],members:[]};
+let ME = localStorage.getItem("baeumieum-me") || null;
+const meObj = () => STATE.learners.find(l => l.id === ME) || null;
+
+/* ---------- 매칭 점수 ---------- */
+function score(me, o){
+  if (!me) return null;
+  let s = 0; const why = [];
+  if (me.field === o.field){ s += 40; why.push("같은 분야"); }
+  const gap = Math.abs(LEVELS.indexOf(me.level) - LEVELS.indexOf(o.level));
+  if (gap === 0){ s += 25; why.push("같은 단계"); } else if (gap === 1){ s += 12; }
+  const overlap = (me.times||[]).filter(t => (o.times||[]).includes(t));
+  if (overlap.length){ s += Math.round(20 * overlap.length / Math.max(me.times.length, 1)); why.push(overlap.join("·") + " 가능"); }
+  if (me.dong === o.dong){ s += 15; why.push("같은 동네"); }
+  else if (me.online_ok && o.online_ok){ s += 12; why.push("둘 다 온라인 가능"); }
+  else if (me.dong.slice(0,2) === o.dong.slice(0,2)){ s += 6; why.push("가까운 동네"); }
+  const mentor = me.field === o.field && LEVELS.indexOf(o.level) - LEVELS.indexOf(me.level) >= 2;
+  return {s: Math.min(s, 100), why, mentor};
+}
+
+/* ---------- 렌더 ---------- */
+const initials = n => esc((n||"?").trim().slice(0,1));
+const tint = id => TINTS[[...String(id)].reduce((a,c) => a + c.charCodeAt(0), 0) % TINTS.length];
+const nick = id => (STATE.learners.find(l => l.id===id) || {}).nickname || "알 수 없음";
+
+function renderStats(){
+  const anim = (el, n) => { const node = $(el); const start = +node.textContent || 0; const t0 = performance.now(); const step = t => { const p = Math.min((t - t0) / 600, 1); node.textContent = Math.round(start + (n - start) * p); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  anim("#stLearners", STATE.learners.length);
+  anim("#stCourses", STATE.courses.length);
+  anim("#stMatches", STATE.matches.filter(m => m.status === "수락").length);
+  anim("#stGroups", STATE.groups.length);
+}
+
+function renderMe(){
+  const me = meObj(); const box = $("#meBox");
+  if (!me){ box.innerHTML = `<div class="card"><h4 class="h5" style="margin-bottom:6px">아직 등록 전이에요</h4><p class="small" style="margin:0;color:var(--slate)">등록하면 여기에 나의 배움 기록이 보이고, 나와 맞는 학습자 점수가 계산돼요.</p></div>`; return; }
+  const cs = STATE.courses.filter(c => c.learner_id === me.id);
+  const next = LEVELS[Math.min(LEVELS.indexOf(me.level) + 1, 3)];
+  box.innerHTML = `<div class="me-card">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><span class="caption" style="font-weight:600;color:var(--brand-blue)">나의 배움 기록</span><h4 class="h4">${esc(me.nickname)}</h4>
+    <div class="small" style="color:var(--slate)">${esc(me.dong)} · ${esc(me.field)} · ${esc((me.times||[]).join(", "))}</div></div><span class="badge ${LEVEL_BADGE[me.level]}">${esc(me.level)}</span></div>
+    <ul class="me-courses">${cs.length ? cs.map(c => `<li><span>${esc(c.course_name)}</span><span class="caption">${esc(c.level)} · ${esc(c.status)}</span></li>`).join("") : `<li><span class="caption">등록한 강좌가 없어요</span></li>`}</ul>
+    <p class="small" style="margin:16px 0 0">${me.level === "전문가" ? "전문가 단계예요. 그룹 멘토로 이웃을 도와주세요!" : `다음 목표: <b style="font-weight:500">${esc(next)}</b> 단계. 같은 단계 친구와 함께 올라가 보세요.`}</p>
+    <div class="form-actions" style="margin-top:16px"><a class="btn btn-primary btn-sm" href="#find">맞는 학습자 보기</a><button class="btn btn-secondary btn-sm" id="editMe">수정</button><button class="btn-link" id="logoutMe">다른 사람으로 등록</button></div></div>`;
+  $("#editMe").onclick = () => fillForm(me, cs);
+  $("#logoutMe").onclick = () => { ME = null; localStorage.removeItem("baeumieum-me"); resetForm(); renderAll(); toast("새로 등록할 수 있어요"); };
+}
+
+function renderPeople(){
+  const me = meObj();
+  const f = {field:$("#flField").value, level:$("#flLevel").value, dong:$("#flDong").value, time:$("#flTime").value};
+  let list = STATE.learners.filter(l => l.id !== ME)
+    .filter(l => !f.field || l.field === f.field)
+    .filter(l => !f.level || l.level === f.level)
+    .filter(l => !f.dong || l.dong === f.dong)
+    .filter(l => !f.time || (l.times||[]).includes(f.time))
+    .map(l => ({l, sc: score(me, l)}));
+  if (me) list.sort((a,b) => b.sc.s - a.sc.s);
+  $("#findHint").textContent = me ? `${esc(me.nickname)}님과 맞는 순서로 보여요 · ${list.length}명` : `등록하면 나와 맞는 순서로 정렬돼요 · ${list.length}명`;
+  if (!list.length){ $("#people").innerHTML = `<div class="empty">조건에 맞는 학습자가 아직 없어요. 조건을 바꾸거나, 먼저 그룹을 만들어 기다려 보세요.</div>`; return; }
+  $("#people").innerHTML = list.map(({l, sc}) => {
+    const cs = STATE.courses.filter(c => c.learner_id === l.id);
+    const sent = me && STATE.matches.find(m => m.from_learner===ME && m.to_learner===l.id);
+    const recv = me && STATE.matches.find(m => m.from_learner===l.id && m.to_learner===ME);
+    const linked = (sent && sent.status==="수락") || (recv && recv.status==="수락");
+    let act;
+    if (!me) act = `<a class="btn btn-secondary btn-sm" href="#register">등록하고 함께하기</a>`;
+    else if (linked) act = `<span class="badge b-success">연결됨</span>`;
+    else if (recv && recv.status==="대기") act = `<button class="btn btn-blue btn-sm" data-accept="${recv.id}">수락하기</button><span class="caption">먼저 요청했어요</span>`;
+    else if (sent && sent.status==="대기") act = `<span class="badge b-yellow">수락 기다리는 중</span>`;
+    else if (sent && sent.status==="거절") act = `<span class="caption">이번엔 어려워요</span>`;
+    else act = `<button class="btn btn-primary btn-sm" data-req="${l.id}">${sc && sc.mentor ? "멘토 요청" : "함께해요"}</button>`;
+    return `<article class="person">
+      <div class="person-top"><div class="ava" style="background:${tint(l.id)}">${initials(l.nickname)}</div>
+        <div style="min-width:0"><h5>${esc(l.nickname)}</h5><div class="meta">${esc(l.dong)}${l.online_ok ? " · 온라인 가능" : ""}</div></div>
+        ${sc ? `<div class="score"><b>${sc.s}</b><small>잘 맞음</small></div>` : ""}</div>
+      <div class="tags"><span class="badge ${LEVEL_BADGE[l.level]}">${esc(l.level)}</span><span class="badge b-coral">${esc(l.field)}</span>${(l.times||[]).map(t => `<span class="badge" style="background:var(--surface);color:var(--slate)">${esc(t)}</span>`).join("")}</div>
+      ${l.intro ? `<p>${esc(l.intro)}</p>` : ""}
+      ${cs.length ? `<div class="caption">들은 강좌: ${cs.map(c => esc(c.course_name)).join(", ")}</div>` : ""}
+      ${sc && (sc.why.length || sc.mentor) ? `<div class="why">${sc.mentor ? "멘토로 추천 · " : ""}${esc(sc.why.join(" · ") || "조금 달라요")}</div>` : ""}
+      <div class="act">${act}</div></article>`;
+  }).join("");
+}
+
+function renderInbox(){
+  const me = meObj();
+  if (!me){ $("#inList").innerHTML = `<p class="small" style="color:var(--slate);margin:0">등록하면 받은 요청이 여기에 와요.</p>`; $("#okList").innerHTML = `<p class="small" style="color:var(--slate);margin:0">서로 수락하면 여기에 보여요.</p>`; return; }
+  const inc = STATE.matches.filter(m => m.to_learner===ME && m.status==="대기");
+  $("#inList").innerHTML = inc.length ? inc.map(m => `<div class="req"><div class="ava" style="background:${tint(m.from_learner)};width:36px;height:36px">${initials(nick(m.from_learner))}</div>
+    <div class="txt"><b>${esc(nick(m.from_learner))}</b><div>함께 배우고 싶어 해요</div></div>
+    <div class="btns"><button class="btn btn-primary btn-sm" data-accept="${m.id}">수락</button><button class="btn btn-secondary btn-sm" data-decline="${m.id}">거절</button></div></div>`).join("")
+    : `<p class="small" style="color:var(--slate);margin:0">아직 받은 요청이 없어요.</p>`;
+  const ok = STATE.matches.filter(m => m.status==="수락" && (m.from_learner===ME || m.to_learner===ME));
+  $("#okList").innerHTML = ok.length ? ok.map(m => { const other = m.from_learner===ME ? m.to_learner : m.from_learner; const o = STATE.learners.find(l => l.id===other) || {};
+    return `<div class="req"><div class="ava" style="background:${tint(other)};width:36px;height:36px">${initials(o.nickname)}</div><div class="txt"><b>${esc(o.nickname)}</b><div>${esc(o.level||"")} · ${esc(o.field||"")} · ${esc(o.dong||"")}</div></div>
+    <div class="btns"><button class="btn btn-secondary btn-sm" data-invite="${other}">그룹 만들기</button></div></div>`; }).join("")
+    : `<p class="small" style="color:var(--slate);margin:0">서로 '함께해요'를 수락하면 여기에 보여요. 담당자가 연락을 이어 드려요.</p>`;
+}
+
+function renderGroups(){
+  const ff = $("#gfField").value, mine = $("#gfMine").checked;
+  const cnt = id => STATE.members.filter(m => m.group_id===id).length;
+  const inG = id => ME && STATE.members.some(m => m.group_id===id && m.learner_id===ME);
+  let gs = STATE.groups.filter(g => !ff || g.field===ff).filter(g => !mine || inG(g.id));
+  if (!gs.length){ $("#groupList").innerHTML = `<div class="empty">아직 그룹이 없어요. 첫 그룹을 만들어 보세요!</div>`; return; }
+  const cls = ["g-yellow","g-teal","g-rose","g-coral"];
+  $("#groupList").innerHTML = gs.map((g, i) => {
+    const n = cnt(g.id), pct = Math.min(100, Math.round(n / 5 * 100)), full = n >= g.max_members, ready = n >= 5;
+    const joined = inG(g.id), leader = g.leader_id === ME;
+    const names = STATE.members.filter(m => m.group_id===g.id).map(m => esc(nick(m.learner_id)));
+    let foot = "";
+    if (!ME) foot = `<a class="btn btn-secondary btn-sm" href="#register">등록하고 참여</a>`;
+    else if (!joined) foot = full ? `<span class="badge" style="background:var(--surface);color:var(--slate)">정원 마감</span>` : `<button class="btn btn-primary btn-sm" data-join="${g.id}">참여하기</button>`;
+    else foot = `<span class="badge b-success">참여 중</span>${leader ? "" : `<button class="btn-link" data-leave="${g.id}">나가기</button>`}`;
+    if (joined && ready && g.status === "모집중") foot += `<button class="btn btn-blue btn-sm" data-apply="${g.id}|동아리 신청">학습동아리 신청</button><button class="btn btn-secondary btn-sm" data-apply="${g.id}|찾아가는 강좌 신청">찾아가는 강좌 신청</button>`;
+    return `<article class="group ${cls[i % 4]}">
+      <div class="group-head"><div class="tags"><span class="badge ${LEVEL_BADGE[g.level]}">${esc(g.level)}</span><span class="badge b-coral">${esc(g.field)}</span>${g.status !== "모집중" ? `<span class="badge b-success">${esc(g.status)}</span>` : ""}</div>
+        <h4 class="h4">${esc(g.name)}</h4><p>${esc(g.description || "")}</p></div>
+      <div class="group-body"><div class="small" style="margin-top:16px;color:var(--slate)">${esc(g.dong)} · ${esc(g.schedule || "시간 협의")}</div>
+        <div class="meter ${ready ? "ok" : ""}"><i style="width:${pct}%"></i></div>
+        <div class="caption">${n}명 / 최대 ${g.max_members}명 · ${ready ? "동아리 신청 가능!" : `동아리까지 ${5 - n}명 남음`}</div>
+        <div class="caption" style="margin-top:6px">멤버: ${names.join(", ")}</div>
+        <div class="group-foot">${foot}</div></div></article>`;
+  }).join("");
+}
+
+function renderAll(){ renderStats(); renderMe(); renderPeople(); renderInbox(); renderGroups(); }
+
+async function refresh(){
+  try { STATE = await DB.all(); }
+  catch (e){ console.error(e); toast("데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요"); }
+  if (ME && !meObj()) { ME = null; localStorage.removeItem("baeumieum-me"); }
+  renderAll();
+}
+
+/* ---------- 폼 ---------- */
+function opts(sel, arr, keepFirst = true){ const el = $(sel); el.innerHTML = (keepFirst ? el.innerHTML.split("</option>")[0] + "</option>" : "") + arr.map(v => `<option>${esc(v)}</option>`).join(""); }
+function pills(sel, name, arr, type){ $(sel).innerHTML = arr.map(v => `<label class="pill-opt"><input type="${type}" name="${name}" value="${esc(v)}"><span>${esc(v)}</span></label>`).join(""); }
+function addCourseRow(c = {}){
+  const row = document.createElement("div"); row.className = "course-row";
+  row.innerHTML = `<input type="text" placeholder="강좌 이름 (예: 스마트폰 첫걸음)" maxlength="40" value="${esc(c.course_name || "")}" aria-label="강좌 이름">
+    <select aria-label="강좌 단계">${LEVELS.map(l => `<option ${c.level===l?"selected":""}>${l}</option>`).join("")}</select>
+    <select aria-label="수료 여부"><option ${c.status!=="수강중"?"selected":""}>수료</option><option ${c.status==="수강중"?"selected":""}>수강중</option></select>
+    <button type="button" class="rm" aria-label="이 강좌 지우기">×</button>`;
+  row.querySelector(".rm").onclick = () => row.remove();
+  $("#courseRows").appendChild(row);
+}
+function resetForm(){ $("#regForm").reset(); $("#courseRows").innerHTML = ""; addCourseRow(); $("#regSubmit").textContent = "등록하고 배움 친구 찾기"; $("#regForm").dataset.edit = ""; }
+function fillForm(me, cs){
+  $("#fNick").value = me.nickname; $("#fDong").value = me.dong; $("#fField").value = me.field; $("#fGoal").value = me.goal || "취미";
+  document.querySelectorAll('[name=level]').forEach(i => i.checked = i.value === me.level);
+  document.querySelectorAll('[name=times]').forEach(i => i.checked = (me.times||[]).includes(i.value));
+  $("#fIntro").value = me.intro || ""; $("#fOnline").checked = !!me.online_ok;
+  $("#courseRows").innerHTML = ""; (cs.length ? cs : [{}]).forEach(addCourseRow);
+  $("#regSubmit").textContent = "수정 저장"; $("#regForm").dataset.edit = me.id;
+  $("#register").scrollIntoView({behavior:"smooth"});
+}
+
+$("#regForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const level = (document.querySelector('[name=level]:checked') || {}).value;
+  const times = [...document.querySelectorAll('[name=times]:checked')].map(i => i.value);
+  const learner = {nickname:$("#fNick").value.trim(), dong:$("#fDong").value, field:$("#fField").value, level, times, goal:$("#fGoal").value, intro:$("#fIntro").value.trim(), online_ok:$("#fOnline").checked};
+  const miss = [!learner.nickname && "별명", !learner.dong && "동네", !learner.field && "분야", !level && "단계", !times.length && "가능한 시간"].filter(Boolean);
+  if (miss.length){ $("#regMsg").textContent = `${miss.join(", ")}을(를) 알려 주세요.`; return; }
+  const phone = $("#fPhone").value.trim();
+  if (phone && !$("#fAgree").checked){ $("#regMsg").textContent = "연락처를 적으셨다면 동의에 체크해 주세요."; return; }
+  const courses = [...document.querySelectorAll(".course-row")].map(r => { const [n] = r.querySelectorAll("input"); const [lv, st] = r.querySelectorAll("select"); return {course_name:n.value.trim(), level:lv.value, status:st.value}; }).filter(c => c.course_name);
+  const btn = $("#regSubmit"); btn.disabled = true; $("#regMsg").textContent = "저장 중…";
+  try {
+    const editId = $("#regForm").dataset.edit;
+    const id = editId ? await DB.updateLearner(editId, learner, courses) : await DB.addLearner(learner, courses, phone ? {phone, agreed:true} : null);
+    ME = id; localStorage.setItem("baeumieum-me", id);
+    $("#regMsg").textContent = ""; toast(editId ? "수정했어요" : `${learner.nickname}님, 등록됐어요! 맞는 학습자를 찾아볼게요`);
+    $("#flField").value = learner.field;
+    await refresh(); resetForm();
+    setTimeout(() => $("#find").scrollIntoView({behavior:"smooth"}), 400);
+  } catch (err){ console.error(err); $("#regMsg").textContent = "저장하지 못했어요: " + (err.message || err); }
+  finally { btn.disabled = false; }
+});
+
+/* 진단 */
+$("#diagBtn").onclick = () => $("#diag").classList.toggle("open");
+$("#diagDone").onclick = () => {
+  const v = n => (document.querySelector(`[name=${n}]:checked`) || {}).value;
+  const a = [v("q1"), v("q2"), v("q3")];
+  if (a.includes(undefined)){ $("#diagResult").textContent = "세 질문에 모두 답해 주세요."; return; }
+  const lv = a[2]==="1" && a[1]==="1" ? "전문가" : a[1]==="1" ? "심화" : a[0]==="1" ? "중급" : "기초";
+  document.querySelectorAll('[name=level]').forEach(i => i.checked = i.value === lv);
+  $("#diagResult").innerHTML = `추천 단계: <b style="font-weight:600">${lv}</b> (선택해 두었어요)`;
+};
+
+/* 그룹 모달 */
+const modal = $("#groupModal");
+function openGroup(prefill = {}){
+  if (!ME){ toast("먼저 내 배움을 등록해 주세요"); $("#register").scrollIntoView({behavior:"smooth"}); return; }
+  const me = meObj();
+  $("#gField").value = prefill.field || me.field; $("#gLevel").value = prefill.level || me.level; $("#gDong").value = me.dong;
+  modal.classList.add("open"); setTimeout(() => $("#gName").focus(), 50);
+}
+$("#newGroupBtn").onclick = () => openGroup();
+modal.addEventListener("click", e => { if (e.target === modal || e.target.matches("[data-close]")) modal.classList.remove("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") modal.classList.remove("open"); });
+$("#groupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const g = {name:$("#gName").value.trim(), field:$("#gField").value, level:$("#gLevel").value, dong:$("#gDong").value, schedule:$("#gSchedule").value.trim(), description:$("#gDesc").value.trim(), max_members:+$("#gMax").value};
+  if (!g.name){ $("#gName").focus(); toast("그룹 이름을 적어 주세요"); return; }
+  try { await DB.createGroup(g, ME); modal.classList.remove("open"); $("#groupForm").reset(); toast("그룹을 만들었어요! 배움 친구를 초대해 보세요"); await refresh(); $("#groups").scrollIntoView({behavior:"smooth"}); }
+  catch (err){ console.error(err); toast("만들지 못했어요: " + (err.message || err)); }
+});
+
+/* 버튼 위임 */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-req],[data-accept],[data-decline],[data-join],[data-leave],[data-apply],[data-invite],[data-level]");
+  if (!b) return;
+  try {
+    if (b.dataset.req){ b.disabled = true; await DB.requestMatch(ME, b.dataset.req); toast(`${nick(b.dataset.req)}님께 '함께해요'를 보냈어요`); }
+    else if (b.dataset.accept){ await DB.respondMatch(b.dataset.accept, "수락"); toast("연결됐어요! 함께 그룹을 만들어 보세요"); }
+    else if (b.dataset.decline){ await DB.respondMatch(b.dataset.decline, "거절"); toast("요청을 정중히 거절했어요"); }
+    else if (b.dataset.join){ await DB.join(b.dataset.join, ME); toast("그룹에 참여했어요"); }
+    else if (b.dataset.leave){ await DB.leave(b.dataset.leave, ME); toast("그룹에서 나왔어요"); }
+    else if (b.dataset.apply){ const [id, st] = b.dataset.apply.split("|"); await DB.setGroupStatus(id, st); toast(`${st}을 접수했어요. 담당자가 연락드려요`); }
+    else if (b.dataset.invite){ const o = STATE.learners.find(l => l.id===b.dataset.invite); openGroup({field:o && o.field, level:o && o.level}); return; }
+    else if (b.dataset.level){ $("#flLevel").value = b.dataset.level; renderPeople(); return; }
+    await refresh();
+  } catch (err){ console.error(err); toast("처리하지 못했어요: " + (err.message || err)); b.disabled = false; }
+});
+
+/* 필터 */
+["#flField","#flLevel","#flDong","#flTime"].forEach(s => $(s).addEventListener("change", renderPeople));
+["#gfField","#gfMine"].forEach(s => $(s).addEventListener("change", renderGroups));
+
+/* 네비 */
+$("#burger").onclick = () => { const m = $("#mobileMenu"); const o = m.classList.toggle("open"); $("#burger").setAttribute("aria-expanded", o); };
+$("#mobileMenu").addEventListener("click", e => { if (e.target.tagName === "A") $("#mobileMenu").classList.remove("open"); });
+$("#bigText").onclick = () => { const on = document.body.classList.toggle("big"); $("#bigText").setAttribute("aria-pressed", on); localStorage.setItem("baeumieum-big", on ? "1" : ""); };
+if (localStorage.getItem("baeumieum-big")) { document.body.classList.add("big"); $("#bigText").setAttribute("aria-pressed", "true"); }
+
+/* 시작 */
+opts("#fDong", DONGS); opts("#fField", FIELDS);
+opts("#flField", FIELDS); opts("#flLevel", LEVELS); opts("#flDong", DONGS); opts("#flTime", TIMES); opts("#gfField", FIELDS);
+opts("#gField", FIELDS, false); opts("#gLevel", LEVELS, false); opts("#gDong", DONGS, false);
+pills("#levelPills", "level", LEVELS, "radio"); pills("#timePills", "times", TIMES, "checkbox");
+addCourseRow();
+$("#modeLabel").innerHTML = useSupabase ? "Supabase에 저장 중" : `<span class="mode-note">데모 모드 · 이 브라우저에만 저장돼요 (SUPABASE_URL 설정 전)</span>`;
+refresh();
+</script>
+</body>
+</html>
